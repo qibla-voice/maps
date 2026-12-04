@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الخرائط بالصوت - توجيه المشي والمواصلات للمكفوفين</title>
+<meta name="description" content="توجيه بالصوت للمشي والمواصلات العامة في مصر، متوافق مع قارئ الشاشة. ابحث عن وجهتك بالنطق وسيقول لك الطريق ولفّات الشارع بصوت واضح.">
+<meta name="theme-color" content="#4a0d1c">
+<link rel="icon" href="data:,">
+<meta name="robots" content="index,follow">
+<style>
+:root{color-scheme:dark;--walk:#19d3b0;--bus:#ff9f1c;--find:#5aa9ff;--gold:#ffd400;--wine:#4a0d1c}
+*{box-sizing:border-box}
+body{font-family:sans-serif;margin:0;padding:16px;background:#000;color:#fff;font-size:20px;line-height:1.55}
+h1{font-size:28px;margin:0 0 10px;color:#fff}
+h2{font-size:22px;margin:18px 0 6px;color:var(--gold)}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:4px solid #4dd0ff;outline-offset:3px}
+.safe{border:3px solid var(--gold);border-radius:14px;padding:12px 14px;background:#2a1f00;color:#fff;font-size:18px;margin:8px 0 14px}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.mode{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border:3px solid #fff;border-radius:16px;background:#111;color:#fff;font-size:24px;font-weight:bold}
+.mode svg{width:56px;height:56px}
+#mWalk{border-color:var(--walk);color:var(--walk)}
+#mBus{border-color:var(--bus);color:var(--bus)}
+#mWalk[aria-pressed=true]{background:var(--walk);color:#00231d}
+#mBus[aria-pressed=true]{background:var(--bus);color:#2b1700}
+.row{display:flex;gap:8px;margin:10px 0}
+.row>*{flex:1;min-width:0}
+.box{min-width:0;border:3px solid #fff;border-radius:12px;padding:10px 6px;text-align:center;background:#111}
+.box .k{display:block;font-size:16px;line-height:1.3;color:#e6e6e6;overflow-wrap:anywhere}
+.box .v{display:block;font-size:clamp(20px,6.4vw,30px);overflow-wrap:anywhere;font-weight:bold;direction:ltr;margin-top:4px}
+#bAcc{border-color:var(--find)}
+#bAcc.good .v{color:#5cff5c}#bAcc.ok .v{color:var(--gold)}#bAcc.poor .v{color:#ff7b7b}
+.big{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 10px;border:3px solid #fff;border-radius:16px;font-size:24px;font-weight:bold;margin:8px 0;background:#111;color:#fff}
+.big svg{width:40px;height:40px;flex:none}
+#where{border-color:var(--find);color:var(--find)}
+.half{flex-direction:column;gap:6px;padding:12px 4px;font-size:20px;text-align:center;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.half svg{width:36px;height:36px}
+#mic{background:var(--find);color:#001a33;border-color:var(--find)}
+#go{background:#223a5e;border-color:var(--find)}
+#dest{width:100%;font-size:24px;padding:16px 12px;border:3px solid var(--find);border-radius:14px;background:#0a0a0a;color:#fff;font-family:inherit}
+label{display:block;font-size:20px;margin-top:12px;color:var(--find);font-weight:bold}
+#results{list-style:none;padding:0;margin:8px 0}
+#results li{margin:8px 0}
+.opt{width:100%;text-align:start;padding:14px 12px;border:3px solid var(--find);border-radius:14px;background:#0d1a2b;color:#fff;font-size:20px}
+.opt b{display:block;font-size:22px}
+.opt small{display:block;font-size:16px;color:#cfe3ff}
+#itins .opt,#results .opt{overflow-wrap:anywhere}
+#itins .opt{border-color:var(--bus);background:#2a1a05}
+#itins .opt small{color:#ffe2b8}
+#start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;width:100%;margin:12px 0;border:3px solid var(--wine);border-radius:16px;background:var(--wine);color:var(--gold);font-size:34px;font-weight:bold}
+#start svg{width:90px;height:90px;color:var(--gold)}
+#start:disabled{opacity:.45}
+#status{border:3px solid #fff;border-radius:12px;padding:14px;margin:12px 0;min-height:3.5em;font-weight:bold;background:#111;color:#fff}
+.tog{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border:3px solid #fff;border-radius:12px;background:#111;color:#fff;font-size:18px}
+.tog svg{width:44px;height:44px}
+.tog.on{background:#0b3d0b;border-color:#5cff5c}
+.tog.off{background:#3d0b0b;border-color:#ff7b7b}
+.small{width:100%;padding:14px 10px;border:3px solid #888;border-radius:12px;background:#222;color:#fff;font-size:20px;margin:6px 0}
+.note{font-size:17px;color:#e6e6e6}
+footer{font-size:15px;color:#cfcfcf;margin-top:20px;border-top:2px solid #444;padding-top:10px}
+footer a{color:#8cc8ff}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+body.m-walk{--accent:var(--walk)}body.m-bus{--accent:var(--bus)}
+#status{border-color:var(--accent,#fff)}
+#status.poor{border-color:#ff4d4d;background:#3d0b0b}
+#summary{border-color:var(--accent,#fff)}
+#start{border-color:var(--accent,var(--wine))}
+#bAcc.good{background:#0b3d0b;border-color:#5cff5c}#bAcc.ok{background:#3d3300;border-color:var(--gold)}#bAcc.poor{background:#3d0b0b;border-color:#ff7b7b}
+h1{border-bottom:5px solid var(--accent,#fff);padding-bottom:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h1"></h1>
+<div class="safe" id="safe" role="note"></div>
+<div id="modes" role="group"><button id="mWalk" class="mode" type="button" aria-pressed="true"></button><button id="mBus" class="mode" type="button" aria-pressed="false"></button></div>
+<div class="row" id="nums" role="group"><div class="box" id="bAcc"><span class="k" id="kAcc"></span><span class="v" id="vAcc">--</span></div><div class="box"><span class="k" id="kRem"></span><span class="v" id="vRem">--</span></div><div class="box"><span class="k" id="kNext"></span><span class="v" id="vNext">--</span></div></div>
+<button id="where" class="big" type="button"></button>
+<label for="dest" id="lDest"></label>
+<input id="dest" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="row"><button id="mic" class="big half" type="button"></button><button id="go" class="big half" type="button"></button></div>
+<ul id="results" aria-label=""></ul>
+<ul id="itins" style="list-style:none;padding:0;margin:8px 0"></ul>
+<div id="summary" class="box" style="text-align:start;font-size:20px" hidden></div>
+<button id="start" type="button" disabled></button>
+<button id="nextLeg" class="small" type="button" hidden></button>
+<div id="status"></div>
+<div id="alertLive" role="status" aria-live="assertive" aria-atomic="true" class="sr"></div>
+<h2 id="h2"></h2>
+<div class="row"><button id="tSpeech" class="tog on" type="button"></button><button id="tSound" class="tog on" type="button"></button></div>
+<button class="small" id="repeat" type="button"></button>
+<button class="small" id="orient" type="button"></button>
+<button class="small" id="test" type="button"></button>
+<p class="note" id="note"></p>
+<p class="note" id="info"></p>
+</main>
+<footer id="foot"></footer>
+<script>
+(function(){
+'use strict';
+var REPO='https://github.com/qibla-voice/maps';
+var STR={
+ar:{
+t:'الخرائط بالصوت - توجيه المشي والمواصلات للمكفوفين',
+h1:'الخرائط بالصوت',
+safe:'مساعد فقط. لا يغني عن العصا أو عن مرافق. لا تعتمد عليه في عبور الشارع. دقة الهاتف بضعة أمتار، وبعض الشوارع الصغيرة ناقصة في الخريطة. جرّبه أول مرة ومعك شخص. خلي الشاشة مفتوحة طول المشي.',
+walk:'مشي',bus:'مواصلات عامة',
+kAcc:'دقة الموقع',kRem:'المتبقي',kNext:'اللفة بعد',m:'متر',km:'كيلو',min:'دقيقة',
+q_good:'جيدة',q_ok:'مقبولة',q_poor:'ضعيفة',
+where:'أعرف مكاني',lDest:'الوجهة',ph:'اكتب أو انطق اسم المكان',mic:'انطق الوجهة',go:'ابحث',
+resList:'نتائج البحث',itList:'خيارات المواصلات',
+start:'ابدأ التوجيه',stop:'أوقف التوجيه',startA:'ابدأ التوجيه الصوتي',stopA:'أوقف التوجيه',
+settings:'الإعدادات',speech:'الصوت',on:'شغّال',off:'مقفول',
+onA:'{n}: شغّال. اضغط للإيقاف',offA:'{n}: مقفول. اضغط للتشغيل',
+sound:'النغمات',soundA:'نغمات التنبيه',repeat:'كرر آخر تعليمات',orient:'وجّهني ناحية الطريق',test:'اختبر الصوت',
+nextLeg:'المرحلة التالية',
+note:'التطبيق ده مساعد فقط. استخدم عصاك أو مرافق، وخصوصا عند العبور وفي الأماكن الجديدة. لو الشاشة اتقفلت ممكن التوجيه يقف.',
+idle:'اكتب أو انطق وجهتك ثم اضغط بحث.',
+needGeo:'لازم تسمح للصفحة بمعرفة موقعك.',noGeo:'الهاتف ده مش بيدعم تحديد الموقع في المتصفح.',
+geoDenied:'الموقع مرفوض. فعّل إذن الموقع للمتصفح وحاول تاني.',geoFail:'مقدرتش أحدد موقعك. تأكد إن الموقع (GPS) شغّال.',
+waitAcc:'دقة الموقع الحالية {a} متر. استنى لحد ما تتحسن. يفضل تكون في مكان مفتوح.',
+accFail:'الدقة لسه ضعيفة، {a} متر. اطلع لمكان مفتوح وجرب تاني.',
+accNow:'دقة الموقع {a} متر.',
+searching:'بدور على {q}',noRes:'مالقيتش نتائج لـ {q} في مصر. جرب كتابة الاسم بشكل تاني.',
+resHead1:'لقيت نتيجة واحدة. اضغط عليها.',resHead2:'لقيت نتيجتين. اختار واحدة.',resHeadN:'لقيت {n} نتائج. اختار واحدة.',
+resItem:'{i}. {name}',away:'على بعد {d}',
+chosen:'اخترت {name}.',netFail:'مفيش اتصال بالإنترنت أو الخدمة مش شغالة دلوقتي. جرب تاني بعد شوية.',
+routing:'بحسب الطريق...',
+routeIs:'الطريق إلى {name}: {d}، حوالي {t}. اضغط ابدأ التوجيه.',
+noRoute:'مقدرتش ألاقي طريق مشي للمكان ده.',
+startMsg:'بدأ التوجيه. افتح الشاشة وامشي بحذر.',
+stopMsg:'اتوقف التوجيه.',
+hold:'دقة الموقع ضعيفة، {a} متر. وقفت التوجيه. استنى لحد ما تتحسن. وقف مكانك لو أنت على طريق أو قرب سيارات.',
+resume:'رجعت الدقة، {a} متر. نكمل.',
+offRoute:'خرجت عن الطريق. بحسب طريق جديد.',rerouted:'غيّرت الطريق.',rerouteFail:'مقدرتش أحسب طريق جديد دلوقتي.',
+wrongWay:'يبدو إنك ماشي عكس اتجاه الطريق. لف وارجع.',
+in:'بعد {d}، {x}',now:'دلوقتي، {x}',keep:'كمل مستقيم {d}',
+depart:'ابدأ المشي ناحية {c}.',
+tL:'لف شمال',tR:'لف يمين',tSL:'خد شمال شوية',tSR:'خد يمين شوية',tHL:'لف شمال بزاوية حادة',tHR:'لف يمين بزاوية حادة',tS:'كمل مستقيم',tU:'لف للخلف',
+forkL:'عند التفرع خد الشمال',forkR:'عند التفرع خد اليمين',
+round:'ادخل الدوار وخد المخرج رقم {n}',into:'إلى',then:'وبعدها',
+arrive:'وصلت. الوجهة هنا.',arriveL:'وصلت. الوجهة على شمالك.',arriveR:'وصلت. الوجهة على يمينك.',
+destIn:'الوجهة بعد {d}',
+north:'الشمال الجغرافي',northeast:'الشمال الشرقي',east:'الشرق',southeast:'الجنوب الشرقي',south:'الجنوب',southwest:'الجنوب الغربي',west:'الغرب',northwest:'الشمال الغربي',
+ok:'اتجاهك صح. امش.',noCompass:'البوصلة مش شغالة. هاعتمد على حركتك لتحديد الاتجاه، امشي كام خطوة.',
+turnR:'لف يمين',turnL:'لف شمال',turnBack:'لف للخلف',turnRs:'لف يمين شوية',turnLs:'لف شمال شوية',
+where1:'أنت قرب {p}.',where0:'مقدرتش أعرف اسم المكان.',
+spokenTest:'اختبار الصوت. لو سامعني، الصوت شغال.',noSpeech:'المتصفح ده ما عندوش خاصية النطق. استخدم قارئ الشاشة.',noVoice:'مفيش صوت عربي متثبت على الهاتف. ثبّت صوت عربي من إعدادات الهاتف.',
+micNo:'النطق بالميكروفون مش متاح في المتصفح ده. اضغط على خانة الكتابة واستخدم ميكروفون الكيبورد.',
+micListen:'اتكلم دلوقتي.',micErr:'ما سمعتش. اضغط انطق الوجهة وحاول تاني، أو استخدم ميكروفون الكيبورد.',
+micDenied:'إذن الميكروفون مرفوض. استخدم ميكروفون الكيبورد في خانة الكتابة.',
+busNote:'المواصلات العامة متاحة للقاهرة الكبرى فقط: مترو القاهرة وخطوط الأتوبيس والميني باص والميكروباص. المواعيد جداول ثابتة وليست مواعيد حية، وخطوط الميكروباص تقريبية، فاسأل الناس وقت الركوب.',
+noTransit:'مفيش خط مواصلات عامة مسجل بين المكانين في البيانات المتاحة. دي البيانات للقاهرة الكبرى فقط. جرب وضع المشي.',
+itHead1:'لقيت خيار مواصلات واحد.',itHead2:'لقيت خيارين.',itHeadN:'لقيت {n} خيارات.',
+itItem:'خيار {i}: {t}، {x}',
+itSum:'{t}',itSteps1:'ركوبة واحدة',itSteps2:'ركوبتين',itStepsN:'{n} ركوبات',itWalk:'مشي {d}',
+by_SUBWAY:'مترو',by_BUS:'أتوبيس أو ميكروباص',by_TRAM:'ترام',by_RAIL:'قطار',by_other:'مواصلة',
+legWalk:'امش إلى {to}.',
+legRide:'اركب {k} {l} في اتجاه {h} من {from}. انزل في {to} بعد {n} محطة. موعد الحركة التقريبي {tm}.',
+legRideNoH:'اركب {k} {l} من {from}. انزل في {to} بعد {n} محطة. موعد الحركة التقريبي {tm}.',
+legNear:'قربت من محطة النزول {to}.',legDown:'انزل هنا. {to}.',
+gpsUnder:'ممكن الـGPS ما يشتغلش تحت الأرض. عد المحطات.',
+legDone:'خلصت الرحلة.',
+insecure:'الصفحة محتاجة اتصال آمن (https).',
+foot:'الخرائط: © مساهمو OpenStreetMap. المسارات: FOSSGIS OSRM. البحث: Photon. المواصلات: Transitous مع بيانات Transport for Cairo.',
+fSrc:'مصادر Transitous',fCode:'الكود المصدري ومعلومات التواصل',fDon:'ادعم Transitous'
+},
+en:{
+t:'Maps by voice - walking and public transport guidance for blind users',
+h1:'Maps by voice',
+safe:'An aid only. It does not replace your cane or a companion. Do not rely on it to cross streets. Phone GPS is accurate to a few meters, and some small streets are missing from the map. Try it the first time with someone beside you. Keep the screen on while walking.',
+walk:'Walking',bus:'Public transport',
+kAcc:'GPS accuracy',kRem:'Remaining',kNext:'Turn in',m:'meters',km:'km',min:'minutes',
+q_good:'good',q_ok:'fair',q_poor:'poor',
+where:'Where am I',lDest:'Destination',ph:'Type or say a place name',mic:'Say destination',go:'Search',
+resList:'Search results',itList:'Transport options',
+start:'Start guidance',stop:'Stop guidance',startA:'Start voice guidance',stopA:'Stop guidance',
+settings:'Settings',speech:'Voice',on:'on',off:'off',
+onA:'{n}: on. Press to turn off',offA:'{n}: off. Press to turn on',
+sound:'Sounds',soundA:'Sound cues',repeat:'Repeat last instruction',orient:'Point me toward the route',test:'Test voice',
+nextLeg:'Next stage',
+note:'This app is an aid only. Use your cane or a companion, especially at crossings and in new places. Guidance may stop if the screen locks.',
+idle:'Type or say your destination, then press Search.',
+needGeo:'You must allow the page to know your location.',noGeo:'This browser does not support location.',
+geoDenied:'Location is denied. Allow location for the browser and try again.',geoFail:'Could not get your location. Make sure GPS is on.',
+waitAcc:'Current GPS accuracy is {a} meters. Wait until it improves. An open area is best.',
+accFail:'Accuracy is still poor, {a} meters. Move to an open area and try again.',
+accNow:'GPS accuracy {a} meters.',
+searching:'Searching for {q}',noRes:'No results for {q} in Egypt. Try spelling it differently.',
+resHead1:'Found 1 result. Press it to select.',resHead2:'Found 2 results. Choose one.',resHeadN:'Found {n} results. Choose one.',
+resItem:'{i}. {name}',away:'{d} away',
+chosen:'Selected {name}.',netFail:'No internet connection or the service is down. Try again in a moment.',
+routing:'Calculating the route...',
+routeIs:'Route to {name}: {d}, about {t}. Press Start guidance.',
+noRoute:'Could not find a walking route to that place.',
+startMsg:'Guidance started. Keep the screen on and walk carefully.',
+stopMsg:'Guidance stopped.',
+hold:'GPS accuracy is poor, {a} meters. Guidance paused. Wait until it improves. Stay put if you are near a road or traffic.',
+resume:'Accuracy is back, {a} meters. Continuing.',
+offRoute:'You left the route. Calculating a new one.',rerouted:'Route updated.',rerouteFail:'Could not calculate a new route right now.',
+wrongWay:'It looks like you are walking against the route. Turn around.',
+in:'In {d}, {x}',now:'Now, {x}',keep:'Continue straight {d}',
+depart:'Start walking toward {c}.',
+tL:'turn left',tR:'turn right',tSL:'bear left',tSR:'bear right',tHL:'turn sharp left',tHR:'turn sharp right',tS:'continue straight',tU:'make a U-turn',
+forkL:'at the fork keep left',forkR:'at the fork keep right',
+round:'enter the roundabout and take exit {n}',into:'onto',then:'then',
+arrive:'You have arrived. The destination is here.',arriveL:'You have arrived. The destination is on your left.',arriveR:'You have arrived. The destination is on your right.',
+destIn:'The destination is in {d}',
+north:'north',northeast:'northeast',east:'east',southeast:'southeast',south:'south',southwest:'southwest',west:'west',northwest:'northwest',
+ok:'You are facing the right way. Walk.',noCompass:'The compass is not working. I will use your movement to find your direction. Walk a few steps.',
+turnR:'Turn right',turnL:'Turn left',turnBack:'Turn around',turnRs:'Turn slightly right',turnLs:'Turn slightly left',
+where1:'You are near {p}.',where0:'Could not find the name of this place.',
+spokenTest:'Voice test. If you can hear me, the voice works.',noSpeech:'This browser has no speech feature. Use your screen reader.',noVoice:'No voice for this language is installed on the phone.',
+micNo:'Microphone dictation is not available in this browser. Tap the text field and use the keyboard microphone.',
+micListen:'Speak now.',micErr:'I did not hear anything. Press Say destination and try again, or use the keyboard microphone.',
+micDenied:'Microphone permission denied. Use the keyboard microphone in the text field.',
+busNote:'Public transport covers Greater Cairo only: Cairo Metro and bus, minibus and microbus lines. Times are fixed timetables, not live, and microbus lines are approximate, so ask people when you board.',
+noTransit:'No public transport line is recorded between the two places in the available data. It covers Greater Cairo only. Try walking mode.',
+itHead1:'Found 1 option.',itHead2:'Found 2 options.',itHeadN:'Found {n} options.',
+itItem:'Option {i}: {t}, {x}',
+itSum:'{t}',itSteps1:'1 ride',itSteps2:'2 rides',itStepsN:'{n} rides',itWalk:'walking {d}',
+by_SUBWAY:'metro',by_BUS:'bus or microbus',by_TRAM:'tram',by_RAIL:'train',by_other:'transport',
+legWalk:'Walk to {to}.',
+legRide:'Take {k} {l} toward {h} from {from}. Get off at {to} after {n} stops. Approximate departure {tm}.',
+legRideNoH:'Take {k} {l} from {from}. Get off at {to} after {n} stops. Approximate departure {tm}.',
+legNear:'You are close to your stop, {to}.',legDown:'Get off here. {to}.',
+gpsUnder:'GPS may not work underground. Count the stops.',
+legDone:'Trip finished.',
+insecure:'The page needs a secure connection (https).',
+foot:'Map data: © OpenStreetMap contributors. Routing: FOSSGIS OSRM. Search: Photon. Transit: Transitous with Transport for Cairo data.',
+fSrc:'Transitous sources',fCode:'Source code and contact',fDon:'Support Transitous'
+}};
+var RTL={ar:1};
+var LANG=(function(){var l='';try{l=String((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase()}catch(e){}var c=l.split('-')[0];return STR[c]?c:'en'})();
+var LOCALE={ar:'ar-EG',en:'en-US'};
+var SEP=LANG==='ar'?'، ':', ';
+function clean(t){return String(t).replace(/[\s.،,]+$/,'')}
+function JOIN(a){return a.filter(Boolean).map(clean).join('. ')+'.'}
+function T(k,v){var s=(STR[LANG]&&STR[LANG][k]!=null)?STR[LANG][k]:STR.en[k];if(s==null)s=k;if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+
+// ---------- geometry ----------
+var R_EARTH=6371000;
+function rad(d){return d*Math.PI/180}
+function deg(r){return r*180/Math.PI}
+function hav(a,b){var dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)*Math.sin(dLon/2);return 2*R_EARTH*Math.asin(Math.min(1,Math.sqrt(x)))}
+function bearingTo(a,b){var p1=rad(a.lat),p2=rad(b.lat),dl=rad(b.lon-a.lon);var y=Math.sin(dl)*Math.cos(p2);var x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (deg(Math.atan2(y,x))+360)%360}
+function diffAngle(target,heading){var d=((target-heading)%360+540)%360-180;return d===-180?180:d}
+function headingFromEuler(alpha,beta,gamma){
+  var a=rad(alpha),b=rad(beta),g=rad(gamma);
+  var cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  var tx=-sA*cB,ty=cA*cB;
+  var bx=-(cA*sG+sA*sB*cG),by=-(sA*sG-cA*sB*cG);
+  var mt=Math.sqrt(tx*tx+ty*ty),mb=Math.sqrt(bx*bx+by*by);
+  var x=mt>=mb?tx:bx,y=mt>=mb?ty:by;
+  return (deg(Math.atan2(x,y))+360)%360;
+}
+function cardinal(b){var n=['north','northeast','east','southeast','south','southwest','west','northwest'];return n[Math.round(b/45)%8]}
+// project p onto polyline pts (with cum distances). returns {s: distance along, d: distance from line, seg}
+function project(route,p,hint){
+  var pts=route.pts,cum=route.cum,best=null;
+  var lat0=rad(p.lat),kx=Math.cos(lat0)*R_EARTH*Math.PI/180,ky=R_EARTH*Math.PI/180;
+  function run(i0,i1){
+    for(var i=i0;i<i1&&i<pts.length-1;i++){
+      var ax=(pts[i].lon-p.lon)*kx,ay=(pts[i].lat-p.lat)*ky,bx=(pts[i+1].lon-p.lon)*kx,by=(pts[i+1].lat-p.lat)*ky;
+      var dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy,t=L2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0;
+      var px=ax+t*dx,py=ay+t*dy,d=Math.sqrt(px*px+py*py);
+      if(!best||d<best.d)best={d:d,seg:i,s:cum[i]+t*(cum[i+1]-cum[i])};
+    }
+  }
+  if(hint!=null){run(Math.max(0,hint-5),hint+60);if(best&&best.d<=60)return best;best=null}
+  run(0,pts.length-1);
+  return best;
+}
+function routeBearingAt(route,s,ahead){
+  var a=pointAt(route,s),b=pointAt(route,Math.min(route.total,s+(ahead||15)));
+  return bearingTo(a,b);
+}
+function pointAt(route,s){
+  var pts=route.pts,cum=route.cum;
+  if(s<=0)return pts[0];
+  if(s>=route.total)return pts[pts.length-1];
+  var lo=0,hi=cum.length-1;
+  while(hi-lo>1){var mid=(lo+hi)>>1;if(cum[mid]<=s)lo=mid;else hi=mid}
+  var f=(s-cum[lo])/Math.max(1e-9,cum[hi]-cum[lo]);
+  return {lat:pts[lo].lat+(pts[hi].lat-pts[lo].lat)*f,lon:pts[lo].lon+(pts[hi].lon-pts[lo].lon)*f};
+}
+// OSRM response -> route model
+var KEEP={'turn':1,'end of road':1,'fork':1,'roundabout':1,'rotary':1,'roundabout turn':1,'arrive':1,'depart':1,'continue':1,'new name':1,'merge':1,'on ramp':1,'off ramp':1};
+function buildRoute(resp){
+  var r=resp.routes[0];
+  var pts=r.geometry.coordinates.map(function(c){return {lat:c[1],lon:c[0]}});
+  var cum=[0];for(var i=1;i<pts.length;i++)cum.push(cum[i-1]+hav(pts[i-1],pts[i]));
+  var total=cum[cum.length-1];
+  var steps=[],idx=0,all=r.legs[0].steps;
+  for(var k=0;k<all.length;k++){
+    var s=all[k],m=s.maneuver,type=m.type,mod=m.modifier||'';
+    if(!KEEP[type])continue;
+    if(type==='new name'&&(mod===''||mod==='straight'))continue;
+    if(type==='continue'&&(mod===''||mod==='straight'))continue;
+    if(type==='merge'||type==='on ramp'||type==='off ramp'){if(mod===''||mod==='straight')continue}
+    // find polyline vertex nearest the maneuver location, searching forward
+    var loc={lat:m.location[1],lon:m.location[0]},bi=idx,bd=1e12;
+    for(var j=idx;j<pts.length;j++){var d=hav(pts[j],loc);if(d<bd){bd=d;bi=j}if(d>bd+300&&bd<30)break}
+    idx=bi;
+    var st=(type==='arrive')?total:cum[bi];
+    steps.push({start:st,type:type,mod:mod,name:s.name||'',exit:m.exit||0,bearing:m.bearing_after,mode:s.mode});
+  }
+  if(!steps.length||steps[steps.length-1].type!=='arrive')steps.push({start:total,type:'arrive',mod:'',name:'',exit:0});
+  return {pts:pts,cum:cum,total:total,steps:steps,dist:r.distance,dur:r.duration};
+}
+function fmtDist(m){
+  m=Math.max(0,m);
+  var r;
+  if(m<1000){r=m<30?Math.max(5,Math.round(m/5)*5):m<200?Math.round(m/10)*10:Math.round(m/50)*50;return r+' '+T('m')}
+  return (Math.round(m/100)/10)+' '+T('km');
+}
+function fmtMin(sec){
+  var n=Math.max(1,Math.round(sec/60));
+  if(LANG==='ar')return n===1?'دقيقة واحدة':n===2?'دقيقتين':n<=10?n+' دقائق':n+' دقيقة';
+  return n+(n===1?' minute':' minutes');
+}
+function instrText(s){
+  var nm=s.name?' '+T('into')+' '+s.name:'';
+  var t=s.type,mod=s.mod;
+  if(t==='arrive')return mod==='left'?T('arriveL'):mod==='right'?T('arriveR'):T('arrive');
+  if(t==='roundabout'||t==='rotary'||t==='roundabout turn')return T('round',{n:s.exit||''}).replace(/\s+$/,'')+nm;
+  if(t==='fork'){if(mod.indexOf('left')>=0)return T('forkL');if(mod.indexOf('right')>=0)return T('forkR')}
+  var base;
+  switch(mod){
+    case 'left':base=T('tL');break;case 'right':base=T('tR');break;
+    case 'slight left':base=T('tSL');break;case 'slight right':base=T('tSR');break;
+    case 'sharp left':base=T('tHL');break;case 'sharp right':base=T('tHR');break;
+    case 'uturn':base=T('tU');break;default:base=T('tS');
+  }
+  return base+nm;
+}
+
+var api={hav:hav,bearingTo:bearingTo,diffAngle:diffAngle,project:project,pointAt:pointAt,buildRoute:buildRoute,instrText:instrText,fmtDist:fmtDist,cardinal:cardinal,routeBearingAt:routeBearingAt,headingFromEuler:headingFromEuler,T:T};
+if(typeof window==='undefined'){module.exports=api;return}
+window.__maps=api;
+
+// ---------- UI ----------
+var $=function(id){return document.getElementById(id)};
+var SV='<svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">';
+var ICON={
+walk:SV+'<circle cx="26" cy="7" r="4" fill="currentColor"/><path d="M26 14l-6 10 7 5-3 13M20 24l-6 3M27 29l8 3M24 14l8 8"/></svg>',
+bus:SV+'<rect x="7" y="6" width="34" height="30" rx="5"/><path d="M7 22h34M13 42v-6M35 42v-6"/><circle cx="15" cy="29" r="2" fill="currentColor"/><circle cx="33" cy="29" r="2" fill="currentColor"/></svg>',
+where:SV+'<path d="M24 44s14-12 14-23a14 14 0 10-28 0c0 11 14 23 14 23z"/><circle cx="24" cy="21" r="5" fill="currentColor"/></svg>',
+mic:SV+'<rect x="17" y="4" width="14" height="24" rx="7" fill="currentColor"/><path d="M10 22a14 14 0 0028 0M24 36v8M16 44h16"/></svg>',
+go:SV+'<circle cx="21" cy="21" r="13"/><path d="M31 31l12 12"/></svg>',
+play:SV+'<path d="M12 6l30 18-30 18z" fill="currentColor"/></svg>',
+pause:SV+'<rect x="10" y="6" width="10" height="36" fill="currentColor"/><rect x="28" y="6" width="10" height="36" fill="currentColor"/></svg>',
+sound:SV+'<path d="M18 36V10l20-4v26"/><circle cx="12" cy="36" r="6" fill="currentColor"/><circle cx="32" cy="32" r="6" fill="currentColor"/><line class="slash" x1="6" y1="6" x2="42" y2="42" stroke-width="5"/></svg>',
+speech:SV+'<path d="M6 18h8l10-8v28l-10-8H6z" fill="currentColor"/><path d="M31 17c3 4 3 10 0 14M36 12c6 7 6 17 0 24"/><line class="slash" x1="6" y1="6" x2="42" y2="42" stroke-width="5"/></svg>'
+};
+var S={mode:'walk',pos:null,watchId:null,heading:null,headingAt:0,speechOn:true,soundOn:true,goAt:0,dest:null,route:null,nav:null,itin:null,navOn:false,lastSpoken:'',lastSpokeAt:0,waiters:[],results:[],itins:[]};
+
+function setStatus(t){$('status').textContent=t}
+function voiceScore(v){var lang=String(v&&v.lang||'').replace('_','-').toLowerCase();if(lang.indexOf(LANG)!==0)return -1;var sc=10;if(lang===LOCALE[LANG].toLowerCase())sc+=30;if(LANG==='ar'&&lang==='ar-sa')sc+=20;var n=String(v.name||'').toLowerCase();if(/neural|premium|enhanced|natural|wavenet/.test(n))sc+=25;if(/google/.test(n))sc+=15;if(v.localService===false)sc+=10;return sc}
+function pickVoice(){if(!window.speechSynthesis)return null;var l=speechSynthesis.getVoices()||[],b=null,bs=-1;for(var i=0;i<l.length;i++){var s=voiceScore(l[i]);if(s>bs){bs=s;b=l[i]}}return bs>=0?b:null}
+var flip=false;
+// say: shows the text, speaks it. urgent cancels what is being spoken.
+function say(text,urgent,cueName){
+  setStatus(text);S.lastSpoken=text;S.lastSpokeAt=Date.now();
+  var delay=0;
+  if(cueName&&S.soundOn){cue(cueName);delay=450}
+  if(S.speechOn&&window.speechSynthesis){
+    var go=function(){
+      try{
+        if(urgent||speechSynthesis.pending)speechSynthesis.cancel();
+        var u=new SpeechSynthesisUtterance(text);var v=pickVoice();
+        u.lang=v?v.lang:LOCALE[LANG];if(v)u.voice=v;u.rate=0.95;
+        speechSynthesis.speak(u);
+      }catch(e){}
+    };
+    var at=Math.max(Date.now()+delay,S.goAt+1);S.goAt=at;
+    if(at-Date.now()>2)setTimeout(go,at-Date.now());else go();
+  }else if(!S.speechOn){flip=!flip;$('alertLive').textContent=text+(flip?'.':'')}
+}
+// ---------- sound cues (each event has its own sound) ----------
+var actx=null;
+function ac(){if(!actx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;actx=new A()}if(actx.state==='suspended')actx.resume();return actx}
+function tone(f,t0,dur,pan,type,vol){
+  var c=ac();if(!c)return;
+  var o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;
+  var t=c.currentTime+t0,v=vol||0.35;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.01);g.gain.setValueAtTime(v,t+dur-0.03);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g);
+  if(c.createStereoPanner){var p=c.createStereoPanner();p.pan.value=pan||0;g.connect(p);p.connect(c.destination)}else g.connect(c.destination);
+  o.start(t);o.stop(t+dur+0.02);
+}
+var CUES={
+  right:function(){tone(660,0,0.12,0.9);tone(880,0.15,0.12,0.9)},        // two rising beeps in the right ear
+  left:function(){tone(880,0,0.12,-0.9);tone(660,0.15,0.12,-0.9)},       // two falling beeps in the left ear
+  approach:function(){tone(587,0,0.18,0)},                               // one soft mid beep
+  arrive:function(){tone(523,0,0.14,0);tone(659,0.16,0.14,0);tone(784,0.32,0.22,0)}, // rising three-note chime
+  off:function(){tone(220,0,0.25,0,'square',0.25);tone(165,0.3,0.3,0,'square',0.25)},  // low buzz
+  poor:function(){tone(300,0,0.1,0,'triangle');tone(300,0.2,0.1,0,'triangle');tone(300,0.4,0.1,0,'triangle')},
+  good:function(){tone(1000,0,0.1,0);tone(1250,0.12,0.14,0)}
+};
+function cue(n){try{if(CUES[n])CUES[n]()}catch(e){}}
+function renderTog(){
+  [['tSpeech','speech','speechOn'],['tSound','sound','soundOn']].forEach(function(x){
+    var el=$(x[0]),nm=T(x[1]),on=S[x[2]];
+    el.innerHTML=ICON[x[1]]+'<span aria-hidden="true">'+nm+'</span><span aria-hidden="true">'+(on?T('on'):T('off'))+'</span>';
+    el.setAttribute('aria-label',T(on?'onA':'offA',{n:x[1]==='sound'?T('soundA'):nm}));
+    el.classList.toggle('on',on);el.classList.toggle('off',!on);
+    var sl=el.querySelector('.slash');if(sl)sl.style.display=on?'none':'block';
+  });
+}
+function setStart(){
+  var b=$('start'),run=S.navOn;
+  b.innerHTML=(run?ICON.pause:ICON.play)+'<span aria-hidden="true">'+(run?T('stop'):T('start'))+'</span>';
+  b.setAttribute('aria-label',run?T('stopA'):T('startA'));
+  b.disabled=!run&&!(S.route||S.itin);
+}
+function applyLang(){
+  var de=document.documentElement;de.lang=LANG;de.dir=RTL[LANG]?'rtl':'ltr';
+  document.title=T('t');
+  $('h1').textContent=T('h1');$('safe').textContent=T('safe');
+  $('mWalk').innerHTML=ICON.walk+'<span>'+T('walk')+'</span>';$('mBus').innerHTML=ICON.bus+'<span>'+T('bus')+'</span>';
+  $('mWalk').setAttribute('aria-label',T('walk'));$('mBus').setAttribute('aria-label',T('bus'));
+  $('kAcc').textContent=T('kAcc');$('kRem').textContent=T('kRem');$('kNext').textContent=T('kNext');
+  $('where').innerHTML=ICON.where+'<span>'+T('where')+'</span>';
+  $('lDest').textContent=T('lDest');$('dest').placeholder=T('ph');
+  $('mic').innerHTML=ICON.mic+'<span>'+T('mic')+'</span>';$('go').innerHTML=ICON.go+'<span>'+T('go')+'</span>';
+  $('results').setAttribute('aria-label',T('resList'));$('itins').setAttribute('aria-label',T('itList'));
+  $('h2').textContent=T('settings');
+  $('repeat').textContent=T('repeat');$('orient').textContent=T('orient');$('test').textContent=T('test');
+  $('nextLeg').textContent=T('nextLeg');
+  $('note').textContent=T('note');
+  $('foot').innerHTML='<p>'+T('foot')+'</p><p><a href="https://transitous.org/sources/">'+T('fSrc')+'</a> | <a href="'+REPO+'">'+T('fCode')+'</a> | <a href="https://transitous.org/donate/">'+T('fDon')+'</a></p>';
+  setStatus(T('idle'));renderTog();setStart();setModeUI();
+}
+function setPoor(p){$('status').classList.toggle('poor',!!p)}
+function setModeUI(){
+  document.body.className=S.mode==='walk'?'m-walk':'m-bus';
+  $('mWalk').setAttribute('aria-pressed',S.mode==='walk');$('mBus').setAttribute('aria-pressed',S.mode==='transit');
+}
+
+// ---------- GPS and compass ----------
+var GOOD=12,OK=25,HOLD=30;
+function quality(a){return a<=GOOD?'good':a<=OK?'ok':'poor'}
+function showAcc(){
+  var b=$('bAcc'),v=$('vAcc');
+  if(!S.pos){v.textContent='--';b.className='box';return}
+  var a=Math.round(S.pos.acc);v.textContent=a+' '+(LANG==='ar'?'م':'m');
+  b.className='box '+quality(S.pos.acc);
+  b.setAttribute('aria-label',T('kAcc')+' '+a+' '+T('m')+' '+T('q_'+quality(S.pos.acc)));
+}
+function onPos(p){
+  S.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||999,speed:p.coords.speed,head:p.coords.heading,t:Date.now()};
+  showAcc();
+  var w=S.waiters.slice();S.waiters=[];w.forEach(function(f){f(S.pos)});
+  if(S.navOn)navStep(S.pos);
+  rideWatch();
+}
+var lastGeoErr=0;
+function onPosErr(e){
+  var denied=e&&e.code===1,stale=!S.pos||Date.now()-S.pos.t>25000;
+  if(denied||(stale&&Date.now()-lastGeoErr>30000)){
+    lastGeoErr=Date.now();
+    say(JOIN([T('geoFail'),denied?T('geoDenied'):'']),true);
+    var w=S.waiters.slice();S.waiters=[];w.forEach(function(f){f(null)});
+  }
+}
+function ensureGps(){
+  if(!navigator.geolocation){say(T('noGeo'),true);return false}
+  if(S.watchId==null)S.watchId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:60000});
+  return true;
+}
+function nextFix(){return new Promise(function(res){S.waiters.push(res)})}
+// wait until accuracy <= maxAcc. Speaks progress. resolves pos or null.
+function waitAccuracy(maxAcc,ms){
+  return new Promise(function(res){
+    if(!ensureGps()){res(null);return}
+    var t0=Date.now(),lastSay=0,done=false;
+    function check(p){
+      if(done)return;
+      if(p===null){done=true;res(null);return}
+      if(p&&p.acc<=maxAcc&&Date.now()-p.t<10000){done=true;res(p);return}
+      if(Date.now()-t0>ms){done=true;say(T('accFail',{a:Math.round((p&&p.acc)||0)}),true);res(null);return}
+      if(p&&Date.now()-lastSay>9000){lastSay=Date.now();say(T('waitAcc',{a:Math.round(p.acc)}),false)}
+      S.waiters.push(check);
+    }
+    if(S.pos&&S.pos.acc<=maxAcc&&Date.now()-S.pos.t<10000){done=true;res(S.pos);return}
+    S.waiters.push(check);
+    setTimeout(function(){if(!done){check(S.pos)}},ms+500);
+  });
+}
+function onOrient(e){
+  var h=null;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.alpha!=null&&e.beta!=null&&e.gamma!=null&&(e.type==='deviceorientationabsolute'||e.absolute===true))h=headingFromEuler(e.alpha,e.beta,e.gamma);
+  if(h==null)return;
+  if(S.heading==null)S.heading=h;else S.heading=(S.heading+diffAngle(h,S.heading)*0.3+360)%360;
+  S.headingAt=Date.now();
+}
+function startCompass(){
+  function listen(){window.addEventListener('deviceorientationabsolute',onOrient,true);window.addEventListener('deviceorientation',onOrient,true)}
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(function(r){if(r==='granted')listen()}).catch(function(){});
+  }else listen();
+}
+function compassOk(){return S.heading!=null&&Date.now()-S.headingAt<3000}
+
+// ---------- network ----------
+function getJSON(url,ms){
+  var ctl=('AbortController' in window)?new AbortController():null,tm=null;
+  if(ctl)tm=setTimeout(function(){ctl.abort()},ms||15000);
+  return fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error('http '+r.status);return r.json()});
+}
+function fetchWalk(a,b){
+  var u='https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+a.lon.toFixed(6)+','+a.lat.toFixed(6)+';'+b.lon.toFixed(6)+','+b.lat.toFixed(6)+'?overview=full&geometries=geojson&steps=true&alternatives=false';
+  return getJSON(u,20000).then(function(j){if(j.code!=='Ok'||!j.routes||!j.routes.length)throw new Error('noroute');return buildRoute(j)});
+}
+function searchPlaces(q){
+  var u='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=8&lang='+(LANG==='ar'?'default':'en')+'&bbox=24.6,21.9,37.0,31.8';
+  if(S.pos)u+='&lat='+S.pos.lat.toFixed(5)+'&lon='+S.pos.lon.toFixed(5);
+  return getJSON(u,15000).then(function(j){
+    var out=[];
+    (j.features||[]).forEach(function(f){
+      var p=f.properties||{};
+      if(p.countrycode&&p.countrycode!=='EG')return;
+      var c=f.geometry.coordinates;
+      var parts=[];[p.street,p.district||p.locality,p.city,p.state].forEach(function(x){if(x&&x!==p.name&&parts.indexOf(x)<0)parts.push(x)});
+      out.push({name:p.name||p.street||parts[0]||q,area:parts.join(SEP),lat:c[1],lon:c[0]});
+    });
+    return out.slice(0,5);
+  });
+}
+function reverse(pos){
+  var u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language='+LANG+'&lat='+pos.lat.toFixed(6)+'&lon='+pos.lon.toFixed(6);
+  return getJSON(u,15000);
+}
+
+// ---------- where am I ----------
+$('where').addEventListener('click',function(){
+  ensureAudioPrime();startCompass();
+  waitAccuracy(60,20000).then(function(p){
+    if(!p)return;
+    reverse(p).then(function(j){
+      var a=j.address||{},parts=[];
+      [a.road||a.pedestrian||a.footway||j.name,a.neighbourhood||a.suburb,a.city||a.town||a.village||a.state].forEach(function(x){if(x&&parts.indexOf(x)<0)parts.push(x)});
+      var m=JOIN([parts.length?T('where1',{p:parts.join(SEP)}):T('where0'),T('accNow',{a:Math.round(p.acc)})]);
+      say(m,true);
+    }).catch(function(){say(T('netFail'),true)});
+  });
+});
+
+// ---------- search ----------
+function ensureAudioPrime(){if(window.speechSynthesis){speechSynthesis.getVoices()}}
+function clearPlan(){S.results=[];S.route=null;S.itin=null;S.itins=[];$('results').innerHTML='';$('itins').innerHTML='';$('summary').hidden=true;$('nextLeg').hidden=true;setStart()}
+function doSearch(){
+  var q=$('dest').value.trim();
+  if(!q)return;
+  if(S.navOn)stopNav(true);
+  ensureAudioPrime();clearPlan();
+  say(T('searching',{q:q}),true);
+  ensureGps();startCompass();
+  searchPlaces(q).then(function(list){
+    if(!list.length){say(T('noRes',{q:q}),true);return}
+    S.results=list;
+    var ul=$('results');ul.innerHTML='';
+    var spoken=[T(list.length===1?'resHead1':list.length===2?'resHead2':'resHeadN',{n:list.length})];
+    list.forEach(function(r,i){
+      var d=S.pos?T('away',{d:fmtDist(hav(S.pos,r))}):'';
+      var li=document.createElement('li'),b=document.createElement('button');
+      b.type='button';b.className='opt';
+      b.innerHTML='<b></b><small></small>';
+      b.firstChild.textContent=(i+1)+'. '+r.name;
+      b.lastChild.textContent=[r.area,d].filter(Boolean).join(' - ');
+      b.setAttribute('aria-label',JOIN([(i+1)+'. '+r.name,r.area,d]));
+      b.addEventListener('click',function(){choose(r)});
+      li.appendChild(b);ul.appendChild(li);
+      spoken.push((i+1)+'. '+r.name+(r.area?SEP+r.area:'')+(d?SEP+d:''));
+    });
+    say(JOIN(spoken),true);
+  }).catch(function(){say(T('netFail'),true)});
+}
+$('go').addEventListener('click',doSearch);
+$('dest').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSearch()}});
+// speech recognition (Chrome, needs internet)
+$('mic').addEventListener('click',function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){say(T('micNo'),true);$('dest').focus();return}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  var r=new SR();r.lang=LOCALE[LANG];r.interimResults=false;r.maxAlternatives=1;
+  var got=false;
+  r.onresult=function(e){var t=e.results[0][0].transcript;got=true;$('dest').value=t;doSearch()};
+  r.onerror=function(e){got=true;say(e&&e.error==='not-allowed'?T('micDenied'):T('micErr'),true)};
+  r.onend=function(){if(!got)say(T('micErr'),true)};
+  try{r.start();setStatus(T('micListen'))}catch(e){say(T('micNo'),true)}
+});
+
+// ---------- choose destination ----------
+function choose(place){
+  S.dest=place;$('results').innerHTML='';
+  say(T('chosen',{name:place.name}),true);
+  if(S.mode==='walk')planWalk(place);else planTransit(place);
+}
+function planWalk(place){
+  waitAccuracy(OK,45000).then(function(p){
+    if(!p)return;
+    setStatus(T('routing'));
+    fetchWalk(p,place).then(function(rt){
+      S.route=rt;S.itin=null;
+      var m=T('routeIs',{name:place.name,d:fmtDist(rt.dist),t:fmtMin(rt.dur)});
+      var sm=$('summary');sm.hidden=false;sm.textContent=m;
+      $('vRem').textContent=fmtDist(rt.total);
+      setStart();say(m,true);
+    }).catch(function(e){say(e&&e.message==='noroute'?T('noRoute'):T('netFail'),true)});
+  });
+}
+
+// ---------- walking navigation ----------
+var thr=[100,40,15];
+function startNav(route,opts){
+  opts=opts||{};
+  S.nav={route:route,hint:0,off:0,held:false,ann:{},stepIdx:-1,lastReroute:0,wrong:0,onArrive:opts.onArrive||null,place:opts.place||S.dest,rerouting:false,lastSay:0,lastHead:0,moved:false,start:null,orientUntil:0,orientOk:0};
+  S.navOn=true;setStart();ensureGps();startCompass();
+  $('vRem').textContent=fmtDist(route.total);
+  if(!opts.silent)say(T('startMsg'),true);
+  var first=route.steps[0];
+  var msg='';
+  if(first&&first.type==='depart')msg=T('depart',{c:T(cardinal(first.bearing||0))});
+  S.nav.orientUntil=Date.now()+25000;S.nav.introAt=Date.now()+3500;
+  setTimeout(function(){if(S.navOn&&S.nav&&S.nav.route===route){say(JOIN([msg,route.steps.length>1?T('in',{d:fmtDist(route.steps[1].start),x:instrText(route.steps[1])}):T('destIn',{d:fmtDist(route.total)})]),false);S.nav.lastSay=Date.now()}},2500);
+}
+function stopNav(silent,keepLeg){
+  S.navOn=false;S.nav=null;if(!keepLeg){S.leg=null;$('nextLeg').hidden=true}setStart();
+  if(!silent)say(T('stopMsg'),true);
+}
+function navStep(pos){
+  var n=S.nav;if(!n)return;
+  var now=Date.now();
+  if(pos.acc>HOLD){
+    if(!n.held){n.held=true;say(T('hold',{a:Math.round(pos.acc)}),true,'poor');setPoor(true)}
+    return;
+  }
+  if(n.held){if(pos.acc>OK)return;n.held=false;setPoor(false);say(T('resume',{a:Math.round(pos.acc)}),true,'good')}
+  var rt=n.route,pr=project(rt,pos,n.hint);
+  if(!pr)return;
+  n.hint=pr.seg;
+  var rem=rt.total-pr.s;
+  $('vRem').textContent=fmtDist(rem);
+  // arrival
+  if(rem<=Math.max(15,Math.min(25,pos.acc))){
+    var last=rt.steps[rt.steps.length-1];
+    var cb=n.onArrive;
+    S.navOn=false;S.nav=null;setStart();setPoor(false);
+    say(instrText(last),true,'arrive');
+    if(cb)setTimeout(cb,2500);
+    return;
+  }
+  // off route
+  var off=Math.max(35,pos.acc*1.5+10);
+  if(pr.d>off){n.off++}else n.off=0;
+  if(n.off>=3&&!n.rerouting&&now-n.lastReroute>15000){
+    n.rerouting=true;n.lastReroute=now;
+    say(T('offRoute'),true,'off');
+    var dest=n.place;
+    fetchWalk(pos,dest).then(function(nr){
+      if(!S.nav||S.nav!==n)return;
+      n.route=nr;n.hint=0;n.ann={};n.stepIdx=-1;n.off=0;n.rerouting=false;
+      $('vRem').textContent=fmtDist(nr.total);
+      say(JOIN([T('rerouted'),nr.steps.length>1?T('in',{d:fmtDist(nr.steps[1].start),x:instrText(nr.steps[1])}):T('destIn',{d:fmtDist(nr.total)})]),false);
+    }).catch(function(){n.rerouting=false;say(T('rerouteFail'),true)});
+    return;
+  }
+  // wrong direction (GPS heading while moving)
+  if(pos.speed!=null&&pos.speed>1&&pos.head!=null&&!isNaN(pos.head)){
+    var rb=routeBearingAt(rt,pr.s,15);
+    if(Math.abs(diffAngle(rb,pos.head))>110)n.wrong++;else n.wrong=0;
+    if(n.wrong>=3&&now-n.lastHead>15000){n.lastHead=now;n.wrong=0;say(T('wrongWay'),true,'off')}
+  }
+  if(pos.speed!=null&&pos.speed>0.8)n.moved=true;
+  // next maneuver
+  var ni=-1;
+  for(var i=1;i<rt.steps.length;i++){if(rt.steps[i].start>pr.s+3){ni=i;break}}
+  if(ni<0||now<n.introAt)return;
+  var mrem=rt.steps[ni].start-pr.s;
+  $('vNext').textContent=fmtDist(mrem);
+  var key=ni+'';
+  var a=n.ann[key]||(n.ann[key]={});
+  if(n.stepIdx!==ni){
+    var pk=n.stepIdx;
+    if(pk>0&&n.ann[pk]&&!n.ann[pk].now&&pr.s-rt.steps[pk].start<30){
+      n.ann[pk].now=1;var pm=rt.steps[pk].mod||'';
+      say(T('now',{x:instrText(rt.steps[pk])}),true,pm.indexOf('right')>=0?'right':pm.indexOf('left')>=0?'left':'approach');n.lastSay=now;
+    }
+    n.stepIdx=ni;
+    if(ni>1&&mrem>thr[0]+20&&now-n.lastSay>3000){a.cont=1;n.lastSay=now;say(T('keep',{d:fmtDist(mrem)}),false)}
+  }
+  var txt=instrText(rt.steps[ni]);
+  if(ni+1<rt.steps.length-1&&rt.steps[ni+1].start-rt.steps[ni].start<40)txt+=SEP+T('then')+' '+instrText(rt.steps[ni+1]);
+  var isLast=ni===rt.steps.length-1;
+  if(mrem<=thr[2]&&!a.now){a.now=a.mid=a.far=1;n.lastSay=now;var md=rt.steps[ni].mod||'';say(isLast?txt:T('now',{x:txt}),true,isLast?'arrive':md.indexOf('right')>=0?'right':md.indexOf('left')>=0?'left':'approach')}
+  else if(mrem<=thr[1]&&!a.mid&&!a.now){a.mid=a.far=1;n.lastSay=now;say(isLast?T('destIn',{d:fmtDist(mrem)}):T('in',{d:fmtDist(mrem),x:txt}),false,'approach')}
+  else if(mrem<=thr[0]&&!a.far&&!a.mid&&!a.now){a.far=1;n.lastSay=now;say(isLast?T('destIn',{d:fmtDist(mrem)}):T('in',{d:fmtDist(mrem),x:txt}),false,'approach')}
+  // start orientation help using compass until user moves
+  if(n.orientUntil>now&&!n.moved&&compassOk()&&(!n.lastOrient||now-n.lastOrient>4000)){
+    n.lastOrient=now;orientNow(true);
+  }
+}
+function orientNow(auto){
+  var n=S.nav,pos=S.pos;
+  if(!pos){say(T('geoFail'),true);return}
+  var rt=n?n.route:(S.route||null);
+  if(!rt){return}
+  if(!compassOk()){if(!auto)say(T('noCompass'),true);return}
+  var pr=project(rt,pos,n?n.hint:null),s=pr?pr.s:0;
+  var tb=routeBearingAt(rt,s,15),d=diffAngle(tb,S.heading),a=Math.abs(d);
+  var m;
+  if(a<=20){m=T('ok')}
+  else if(a<=60)m=d>0?T('turnRs'):T('turnLs');
+  else if(a<=120)m=d>0?T('turnR'):T('turnL');
+  else m=T('turnBack');
+  say(m,!auto);
+}
+$('orient').addEventListener('click',function(){startCompass();setTimeout(function(){orientNow(false)},600)});
+$('start').addEventListener('click',function(){
+  if(S.navOn){stopNav(false);return}
+  ensureAudioPrime();
+  if(S.route)startNav(S.route,{place:S.dest});
+  else if(S.itin)startItinerary(S.itin);
+});
+$('tSpeech').addEventListener('click',function(){S.speechOn=!S.speechOn;if(!S.speechOn&&window.speechSynthesis)speechSynthesis.cancel();renderTog();flip=!flip;$('alertLive').textContent=T(S.speechOn?'onA':'offA',{n:T('speech')})+(flip?'.':'')});
+$('tSound').addEventListener('click',function(){S.soundOn=!S.soundOn;renderTog();if(S.soundOn)cue('approach');flip=!flip;$('alertLive').textContent=T(S.soundOn?'onA':'offA',{n:T('soundA')})+(flip?'.':'')});
+$('repeat').addEventListener('click',function(){if(S.lastSpoken)say(S.lastSpoken,true)});
+$('test').addEventListener('click',function(){
+  ensureAudioPrime();
+  var inf=[];
+  if(!window.speechSynthesis)inf.push(T('noSpeech'));else if(!pickVoice())inf.push(T('noVoice'));
+  $('info').textContent=inf.join(' ');
+  cue('right');setTimeout(function(){cue('left')},500);setTimeout(function(){cue('approach')},1000);setTimeout(function(){cue('arrive')},1500);setTimeout(function(){cue('off')},2400);
+  say(T('spokenTest'),true);
+});
+
+// ---------- public transport ----------
+$('mWalk').addEventListener('click',function(){setMode('walk')});
+$('mBus').addEventListener('click',function(){setMode('transit')});
+function setMode(m){
+  if(S.mode===m){say(m==='walk'?T('walk'):JOIN([T('bus'),T('busNote')]),true);return}
+  if(S.navOn)stopNav(true);
+  S.mode=m;setModeUI();clearPlan();
+  say(m==='walk'?JOIN([T('walk'),T('idle')]):JOIN([T('bus'),T('busNote'),T('idle')]),true);
+}
+function kindOf(l){return T('by_'+(({SUBWAY:'SUBWAY',BUS:'BUS',TRAM:'TRAM',RAIL:'RAIL',HIGHSPEED_RAIL:'RAIL',LONG_DISTANCE:'RAIL',REGIONAL_RAIL:'RAIL',REGIONAL_FAST_RAIL:'RAIL',SUBURBAN:'RAIL',COACH:'BUS'})[l.mode]||'other'))}
+function fmtClock(iso){try{return new Date(iso).toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}catch(e){return iso}}
+function legName(l){return l.routeShortName||l.routeLongName||''}
+function planTransit(place){
+  waitAccuracy(50,45000).then(function(p){
+    if(!p)return;
+    setStatus(T('routing'));
+    var u='https://api.transitous.org/api/v1/plan?fromPlace='+p.lat.toFixed(6)+','+p.lon.toFixed(6)+'&toPlace='+place.lat.toFixed(6)+','+place.lon.toFixed(6)+'&numItineraries=3&language='+LANG+'&time='+encodeURIComponent(new Date().toISOString());
+    getJSON(u,25000).then(function(j){
+      var its=(j.itineraries||[]).filter(function(it){return it.legs.some(function(l){return l.mode!=='WALK'})});
+      if(!its.length){say(T('noTransit'),true);return}
+      var seen={},uniq=[];
+      its.forEach(function(it){var k=it.legs.filter(function(l){return l.mode!=='WALK'}).map(function(l){return legName(l)+'|'+l.from.name+'|'+l.to.name}).join('>');if(!seen[k]){seen[k]=1;uniq.push(it)}});
+      its=uniq.slice(0,3);S.itins=its;
+      var ul=$('itins');ul.innerHTML='';
+      var spoken=[T(its.length===1?'itHead1':its.length===2?'itHead2':'itHeadN',{n:its.length})];
+      its.forEach(function(it,i){
+        var rides=it.legs.filter(function(l){return l.mode!=='WALK'});
+        var walkM=0;it.legs.forEach(function(l){if(l.mode==='WALK')walkM+=l.distance||0});
+        var desc=rides.map(function(l){return kindOf(l)+' '+legName(l)}).join(' › ');
+        var x=[T(rides.length===1?'itSteps1':rides.length===2?'itSteps2':'itStepsN',{n:rides.length}),desc,T('itWalk',{d:fmtDist(walkM)})].join(SEP);
+        var t=fmtMin(it.duration)+' ('+fmtClock(it.startTime)+' - '+fmtClock(it.endTime)+')';
+        var li=document.createElement('li'),b=document.createElement('button');
+        b.type='button';b.className='opt';b.innerHTML='<b></b><small></small>';
+        b.firstChild.textContent=clean(T('itItem',{i:i+1,t:t,x:''}));
+        b.lastChild.textContent=x;
+        b.setAttribute('aria-label',JOIN([T('itItem',{i:i+1,t:t,x:x})]));
+        b.addEventListener('click',function(){chooseItin(it)});
+        li.appendChild(b);ul.appendChild(li);
+        spoken.push(T('itItem',{i:i+1,t:fmtMin(it.duration),x:x}));
+      });
+      say(JOIN(spoken),true);
+    }).catch(function(){say(T('netFail'),true)});
+  });
+}
+function chooseItin(it){
+  $('itins').innerHTML='';S.itin=it;S.route=null;
+  var rides=it.legs.filter(function(l){return l.mode!=='WALK'});
+  var sm=$('summary');sm.hidden=false;sm.textContent=fmtMin(it.duration)+' - '+rides.map(function(l){return kindOf(l)+' '+legName(l)}).join(' › ');
+  setStart();say(JOIN([sm.textContent,T('startA')]),true);
+}
+function startItinerary(it){
+  S.navOn=false;S.nav=null;S.leg={it:it,i:-1};
+  nextLeg();
+}
+function nextLeg(){
+  var L=S.leg;if(!L)return;
+  L.i++;
+  var legs=L.it.legs;
+  // drop zero-length walks
+  while(L.i<legs.length&&legs[L.i].mode==='WALK'&&(legs[L.i].distance||0)<25)L.i++;
+  if(L.i>=legs.length){S.leg=null;S.navOn=false;setStart();$('nextLeg').hidden=true;say(T('legDone'),true);return}
+  var l=legs[L.i];
+  $('nextLeg').hidden=false;
+  if(l.mode==='WALK'){
+    var from=S.pos&&L.i===0?{lat:S.pos.lat,lon:S.pos.lon}:{lat:l.from.lat,lon:l.from.lon};
+    var to={lat:l.to.lat,lon:l.to.lon};
+    var name=(L.i===legs.length-1)?(S.dest&&S.dest.name):(l.to.name&&l.to.name!=='END'?l.to.name:'');
+    fetchWalk(from,to).then(function(rt){
+      if(!S.leg||S.leg!==L)return;
+      say(JOIN([T('legWalk',{to:name||''}),fmtDist(rt.total)]),true);
+      startNav(rt,{silent:true,place:{name:name,lat:to.lat,lon:to.lon},onArrive:function(){if(S.leg===L)nextLeg()}});
+    }).catch(function(){say(T('netFail'),true)});
+  }else{
+    S.navOn=true;S.nav=null;setStart();
+    var n=(l.intermediateStops?l.intermediateStops.length:0)+1;
+    var v={k:kindOf(l),l:legName(l),h:l.headsign||'',from:l.from.name,to:l.to.name,n:n,tm:fmtClock(l.startTime)};
+    say(JOIN([T(v.h?'legRide':'legRideNoH',v),l.mode==='SUBWAY'?T('gpsUnder'):'']),true);
+    L.ride=l;
+    // watch distance to alighting stop
+    L.near=false;
+  }
+}
+$('nextLeg').addEventListener('click',function(){
+  if(S.navOn)stopNav(true,true);
+  nextLeg();
+});
+// alight monitoring for ride legs (runs on GPS fixes)
+function rideWatch(){
+  var L=S.leg;if(!L||!L.ride||!S.pos||S.pos.acc>HOLD)return;
+  var d=hav(S.pos,L.ride.to);
+  if(d<=120){var l=L.ride;L.ride=null;say(T('legDown',{to:l.to.name}),true);setTimeout(function(){if(S.leg===L)nextLeg()},4000)}
+  else if(d<=500&&!L.near){L.near=true;say(T('legNear',{to:L.ride.to.name}),true)}
+}
+if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){speechSynthesis.getVoices()});
+applyLang();
+if(!window.isSecureContext)$('info').textContent=T('insecure');
+if('serviceWorker' in navigator&&window.isSecureContext){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})})}
+})();
+</script>
+</body>
+</html>
